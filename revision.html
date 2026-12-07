@@ -177,6 +177,20 @@ display:inline-block;width:48%;vertical-align:middle
 }
 }
 .print-only{display:none}
+/* Accès développeur discret */
+#developerAccess {
+    display: block;
+    margin: 12px auto 0;
+    padding: 5px;
+    width: auto;
+    background: transparent;
+    color: #777;
+    font-size: 12px;
+    font-weight: normal;
+    box-shadow: none;
+    text-decoration: underline;
+}
+#developerAccess:hover { transform: none; box-shadow: none; }
 </style>
 </head>
 
@@ -247,7 +261,9 @@ display:inline-block;width:48%;vertical-align:middle
 <div id="printCards" class="print-only"></div>
 </section>
 
-<div class="pied screen-only">Flash connaissances · Révision du collège Simone Sauteur</div>
+<div class="pied screen-only">Flash connaissances · Révision du collège Simone Sauteur
+<button id="developerAccess" type="button">Espace développeur</button>
+</div>
 </div>
 
 <script type="module">
@@ -347,6 +363,56 @@ const CLASSES=[
 
 const $=id=>document.getElementById(id);
 
+// ESPACE DÉVELOPPEUR : restriction visuelle uniquement.
+// Le code est modifiable ici. Il ne protège pas les données Firestore.
+const CODE_DEVELOPPEUR = "1722";
+const CLASSE_PRIVEE = "5e F";
+const CLE_DEVELOPPEUR = "flash_revision_developpeur";
+let modeDeveloppeur = false;
+try {
+    modeDeveloppeur = localStorage.getItem(CLE_DEVELOPPEUR) === "oui";
+} catch (erreur) {
+    // Le navigateur peut interdire le stockage local.
+}
+
+function actualiserAccesDeveloppeur() {
+    const menu = $("classSelect");
+    const ancienneClasse = menu.value;
+    const classes = CLASSES.filter(classe =>
+        modeDeveloppeur || classe !== CLASSE_PRIVEE
+    );
+    setOptions(menu, classes, "— Choisir une classe —");
+    menu.value = classes.includes(ancienneClasse) ? ancienneClasse : "";
+    if (ancienneClasse !== menu.value) {
+        menu.dispatchEvent(new Event("change"));
+        $("questionText").textContent = "La question apparaîtra ici.";
+        $("texteReponse").replaceChildren();
+    }
+    $("developerAccess").textContent = modeDeveloppeur
+        ? "Quitter l’espace développeur" : "Espace développeur";
+}
+
+$("developerAccess").addEventListener("click", () => {
+    if (modeDeveloppeur) {
+        modeDeveloppeur = false;
+    } else {
+        const code = window.prompt("Code de l’espace développeur :");
+        if (code === null) return;
+        if (code.trim() !== CODE_DEVELOPPEUR) {
+            window.alert("Code incorrect.");
+            return;
+        }
+        modeDeveloppeur = true;
+    }
+    try {
+        if (modeDeveloppeur) localStorage.setItem(CLE_DEVELOPPEUR, "oui");
+        else localStorage.removeItem(CLE_DEVELOPPEUR);
+    } catch (erreur) {
+        // L’accès reste valable pendant cette visite.
+    }
+    actualiserAccesDeveloppeur();
+});
+
 function norm(value){
   return String(value??"").trim().replace(/\s+/g," ").toLowerCase();
 }
@@ -419,7 +485,7 @@ function masquerMessage(){
 }
 
 function initialiserMenus(){
-  setOptions($("classSelect"),CLASSES,"— Choisir une classe —");
+  actualiserAccesDeveloppeur();
   setOptions($("subjectSelect"),[],"— Choisir une matière —");
   setOptions($("chapterSelect"),[],"— Choisir un chapitre —");
 }
@@ -445,7 +511,7 @@ $("classSelect").addEventListener("change",async()=>{
   hideQuiz();
   masquerMessage();
 
-  if(!selectedClass)return;
+  if(!selectedClass || (selectedClass === CLASSE_PRIVEE && !modeDeveloppeur))return;
 
   await chargerMatieres();
 });
@@ -547,6 +613,7 @@ $("chapterSelect").addEventListener("change",async()=>{
 });
 
 async function startChapter(){
+  if(selectedClass === CLASSE_PRIVEE && !modeDeveloppeur)return;
   const numeroRequete=requeteQuestions;
   const classeDemandee=selectedClass;
   const matiereDemandee=selectedSubject;
