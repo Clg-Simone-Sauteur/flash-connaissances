@@ -1328,8 +1328,8 @@
   // COMPTE ENSEIGNANT AUTORISÉ
   // =========================================================
 
-  const TEACHER_EMAIL =
-    "A_CONFIGURER";
+  const PERSONAL_UID =
+    "M5DWRB84lQPTQ0jgdvBjY1OQz8q2";
 
 
   // =========================================================
@@ -1830,10 +1830,6 @@
       );
 
 
-      if (TEACHER_EMAIL === "A_CONFIGURER") {
-        showMessage(loginMessage, "Configurez votre adresse personnelle dans le code HTML avant la connexion.", "error-message");
-        return;
-      }
       const email =
         emailInput.value.trim();
 
@@ -1875,9 +1871,7 @@
 
 
         if (
-          !credential.user.email ||
-          credential.user.email.toLowerCase() !==
-          TEACHER_EMAIL.toLowerCase()
+          credential.user.uid !== PERSONAL_UID
         ) {
 
           await signOut(auth);
@@ -1956,9 +1950,7 @@
 
       if (
         user &&
-        user.email &&
-        user.email.toLowerCase() ===
-        TEACHER_EMAIL.toLowerCase()
+        user.uid === PERSONAL_UID
       ) {
 
         loginCard.classList.add(
@@ -2510,9 +2502,7 @@
 
       if (
         !user ||
-        !user.email ||
-        user.email.toLowerCase() !==
-        TEACHER_EMAIL.toLowerCase()
+        user.uid !== PERSONAL_UID
       ) {
 
         showMessage(
@@ -3394,8 +3384,7 @@
 
     if (
       !user ||
-      !user.email ||
-      user.email.toLowerCase() !== TEACHER_EMAIL.toLowerCase()
+      user.uid !== PERSONAL_UID
     ) {
 
       showEditionMessage(
