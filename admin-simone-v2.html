@@ -43,7 +43,7 @@ a{color:#095b60;font-weight:bold}
 <main>
 <div id="status" role="status">Démonstration · Données fictives</div>
 
-<div class="tabs"><button id="tab0">Activit? quotidienne</button><button id="tab1">Conseils de classe</button><button id="tab2">Questions et CSV</button></div>
+<div class="tabs"><button id="tab0">Activité quotidienne</button><button id="tab1">Conseils de classe</button><button id="tab2">Questions et CSV</button></div>
 <section id="daily"><nav><button id="prev" aria-label="Jour précédent">←</button><input id="day" type="date" aria-label="Journée étudiée">
 <button id="next" aria-label="Jour suivant">→</button><button id="today">Aujourd’hui</button>
 <select id="classe" aria-label="Filtrer par classe"></select><button id="refresh">Actualiser</button></nav>
@@ -60,18 +60,18 @@ a{color:#095b60;font-weight:bold}
 <div class="panel" id="periodForm">
 <h2>Bilan des conseils de classe</h2>
 <p>Choisis les dates du trimestre, premier et dernier jours inclus.</p>
-<div class="row"><label>Du<input id="start" type="date"></label><label>Au<input id="end" type="date"></label><button id="build" class="primary">Pr?parer le bilan</button></div>
-<p class="muted" style="margin-top:14px">Pour retrouver la mise en page habituelle : <a href="https://clg-simone-sauteur.github.io/flash-connaissances/admin-simone.html#exportDu" target="_blank" rel="noopener noreferrer">export PDF d?origine ?</a></p>
+<div class="row"><label>Du<input id="start" type="date"></label><label>Au<input id="end" type="date"></label><button id="build" class="primary">Préparer le bilan</button></div>
+<p class="muted" style="margin-top:14px">Pour retrouver la mise en page habituelle : <a href="https://clg-simone-sauteur.github.io/flash-connaissances/admin-simone.html#exportDu" target="_blank" rel="noopener noreferrer">export PDF d’origine ↗</a></p>
 </div>
 <p id="periodMessage" role="status"></p>
-<div class="row noPrint" id="periodActions" hidden><select id="groupChoice" aria-label="Classe ? exporter"></select><button id="printPeriod" class="primary">Imprimer / Enregistrer en PDF</button><button id="savePeriod">CSV du bilan</button></div>
+<div class="row noPrint" id="periodActions" hidden><select id="groupChoice" aria-label="Classe à exporter"></select><button id="printPeriod" class="primary">Imprimer / Enregistrer en PDF</button><button id="savePeriod">CSV du bilan</button></div>
 <div id="sheets"></div></section>
 <section id="bank" hidden><div class="panel"><h2>Banque de questions</h2>
-<p>La gestion s?ouvre dans l?administration en service. Elle peut demander une nouvelle connexion. Les changements effectu?s dans cet onglet sont r?els, m?me si les statistiques affich?es ici sont fictives.</p>
-<p><a target="_blank" rel="noopener noreferrer" href="https://clg-simone-sauteur.github.io/flash-connaissances/admin-simone.html#refreshCountsButton">G?rer les questions ?</a></p>
-<p>Choisis la mati?re, puis la classe et le chapitre pour rechercher, modifier, activer, d?sactiver ou supprimer une question.</p>
+<p>La gestion s’ouvre dans l’administration en service. Elle peut demander une nouvelle connexion. Les changements effectués dans cet onglet sont réels, même si les statistiques affichées ici sont fictives.</p>
+<p><a target="_blank" rel="noopener noreferrer" href="https://clg-simone-sauteur.github.io/flash-connaissances/admin-simone.html#refreshCountsButton">Gérer les questions ↗</a></p>
+<p>Choisis la matière, puis la classe et le chapitre pour rechercher, modifier, activer, désactiver ou supprimer une question.</p>
 <h2>Exporter les questions en CSV</h2>
-<p><a target="_blank" rel="noopener noreferrer" href="https://clg-simone-sauteur.github.io/flash-connaissances/admin-simone.html#refreshCountsButton">Ouvrir les exports par mati?re ?</a> puis s?lectionne le bouton CSV ? c?t? de la mati?re souhait?e.</p>
+<p><a target="_blank" rel="noopener noreferrer" href="https://clg-simone-sauteur.github.io/flash-connaissances/admin-simone.html#refreshCountsButton">Ouvrir les exports par matière ↗</a> puis sélectionne le bouton CSV à côté de la matière souhaitée.</p>
 </div></section>
 <details class="panel"><summary>Comment lire ces chiffres ?</summary>
 <p>Un chargement correspond à une ouverture de chapitre enregistrée sur la page de révision. Une personne peut en produire plusieurs. Les questions sont chargées, sans garantie qu’elles aient été travaillées.</p>
@@ -240,7 +240,7 @@ function aggregate(list){
   g.v+=count(d.visites);g.q+=count(d.questions);
   if(count(d.visites))g.days.add(d.jour);
   for(const [k,val] of Object.entries(d.details||{})){
-   const subject=k.split('?')[0].replaceAll('_',' ')||'Sans mati?re';
+   const subject=k.split('§')[0].replaceAll('_',' ')||'Sans matière';
    const r=g.subjects.get(subject)||[subject,0,0];
    r[1]+=count(val.v);r[2]+=count(val.q);g.subjects.set(subject,r);
   }
@@ -251,39 +251,39 @@ function drawPeriod(){
  $('sheets').replaceChildren();
  const range=fmt($('start').value,true)+' au '+fmt($('end').value,true);
  const selected=$('groupChoice').value;
- periodRows=[['Source','Du','Au','Classe','Jours actifs','Type','Mati?re','Chargements','Questions charg?es']];
+ periodRows=[['Source','Du','Au','Classe','Jours actifs','Type','Matière','Chargements','Questions chargées']];
  for(const g of reportData.filter(g=>!selected||g.name===selected)){
   const page=el('section','',$('sheets'));page.className='panel sheet';
-  el('small',real?'FLASH CONNAISSANCES':'D?MONSTRATION ? DONN?ES FICTIVES',page);
-  el('h2','Conseil de classe ? '+g.name,page);
+  el('small',real?'FLASH CONNAISSANCES':'DÉMONSTRATION · DONNÉES FICTIVES',page);
+  el('h2','Conseil de classe · '+g.name,page);
   el('p','Du '+range,page);
-  el('p',num(g.days.size)+' jours avec activit? ? '+num(g.v)+' chargements ? '+num(g.q)+' questions charg?es',page);
+  el('p',num(g.days.size)+' jours avec activité · '+num(g.v)+' chargements · '+num(g.q)+' questions chargées',page);
   const items=[...g.subjects.values()].sort((a,b)=>b[1]-a[1]);
-  table(el('div','',page),['Mati?re','Chargements','Questions'],items);
-  if(sum(items,x=>x[1])!==g.v||sum(items,x=>x[2])!==g.q)el('p','Le d?tail par mati?re ne correspond pas au total enregistr?.',page);
-  el('p','Un m?me ?l?ve peut charger plusieurs chapitres. Ces compteurs ne mesurent ni les ?l?ves distincts ni les r?ponses donn?es.',page).className='muted';
+  table(el('div','',page),['Matière','Chargements','Questions'],items);
+  if(sum(items,x=>x[1])!==g.v||sum(items,x=>x[2])!==g.q)el('p','Le détail par matière ne correspond pas au total enregistré.',page);
+  el('p','Un même élève peut charger plusieurs chapitres. Ces compteurs ne mesurent ni les élèves distincts ni les réponses données.',page).className='muted';
   const prefix=[real?'Firebase':'Fictif',$('start').value,$('end').value,g.name,g.days.size];
   periodRows.push([...prefix,'Total','',g.v,g.q]);
-  items.forEach(item=>periodRows.push([...prefix,'D?tail',...item]));
+  items.forEach(item=>periodRows.push([...prefix,'Détail',...item]));
  }
 }
 $('build').onclick=async()=>{
  clearPeriod();
  const token=generation,a=$('start').value,z=$('end').value,msg=$('periodMessage');
- if(!a||!z||a>z||z>paris()){msg.textContent='V?rifie les dates de d?but et de fin.';return}
+ if(!a||!z||a>z||z>paris()){msg.textContent='Vérifie les dates de début et de fin.';return}
  const length=1+(Date.parse(z)-Date.parse(a))/86400000;
- if(length>366){msg.textContent='Choisis une p?riode de 366 jours maximum pour ce bilan ou utilise l?export d?origine.';return}
- $('build').disabled=true;msg.textContent='Pr?paration du bilan?';
+ if(length>366){msg.textContent='Choisis une période de 366 jours maximum pour ce bilan ou utilise l’export d’origine.';return}
+ $('build').disabled=true;msg.textContent='Préparation du bilan…';
  try{
  const list=real?await api.read(a,z):sample(Array.from({length},(_,i)=>shift(a,i)));
  if(generation!==token)return;
  reportData=aggregate(list);
- if(!reportData.length){msg.textContent='Aucun relev? disponible sur cette p?riode.';return}
+ if(!reportData.length){msg.textContent='Aucun relevé disponible sur cette période.';return}
  $('groupChoice').replaceChildren(new Option('Toutes les classes',''),...reportData.map(g=>new Option(g.name,g.name)));
  $('groupChoice').value='';
- msg.textContent=reportData.length+' classe(s) avec relev?s. Chaque classe commence sur une nouvelle page.';
+ msg.textContent=reportData.length+' classe(s) avec relevés. Chaque classe commence sur une nouvelle page.';
  drawPeriod();$('periodActions').hidden=false;
- }catch{if(generation===token)msg.textContent='Lecture impossible. V?rifie la connexion et les droits de lecture.'}
+ }catch{if(generation===token)msg.textContent='Lecture impossible. Vérifie la connexion et les droits de lecture.'}
  finally{if(generation===token)$('build').disabled=false}
 };
 $('groupChoice').onchange=drawPeriod;
