@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Activité des révisions • Simone Sauteur</title>
 <style>
@@ -38,12 +38,12 @@ a{color:#095b60;font-weight:bold}
 .sheet{break-inside:auto}
 @media print{.tabs,details,.noPrint,#periodForm,#periodMessage{display:none!important}.sheet+.sheet{break-before:page}.sheet{padding:0;border:0}tr{break-inside:avoid}header{background:white;color:black}#sheets .sheet{break-inside:auto}header small{color:#173249}}
 </style>
-<header><div class="wrap row between"><div><small>FLASH CONNAISSANCES · ADMINISTRATION</small><h1>Activité des révisions</h1></div>
+<header><div class="wrap row between"><div><small>FLASH CONNAISSANCES · ADMINISTRATION</small><h1>Administration</h1></div>
 <button id="connect">Connexion administrateur</button></div></header>
 <main>
 <div id="status" role="status">Démonstration · Données fictives</div>
 
-<div class="tabs"><button id="tab0">Activité quotidienne</button><button id="tab1">Conseils de classe</button><button id="tab2">Questions et CSV</button></div>
+<div class="tabs"><button id="tab0">Activité quotidienne</button><button id="tab1">Conseils de classe</button><button id="tab2">Gestion des questions et CSV</button></div>
 <section id="daily"><nav><button id="prev" aria-label="Jour précédent">←</button><input id="day" type="date" aria-label="Journée étudiée">
 <button id="next" aria-label="Jour suivant">→</button><button id="today">Aujourd’hui</button>
 <select id="classe" aria-label="Filtrer par classe"></select><button id="refresh">Actualiser</button></nav>
@@ -61,23 +61,17 @@ a{color:#095b60;font-weight:bold}
 <h2>Bilan des conseils de classe</h2>
 <p>Choisis les dates du trimestre, premier et dernier jours inclus.</p>
 <div class="row"><label>Du<input id="start" type="date"></label><label>Au<input id="end" type="date"></label><button id="build" class="primary">Préparer le bilan</button></div>
-<p class="muted" style="margin-top:14px">Pour retrouver la mise en page habituelle : <a href="https://clg-simone-sauteur.github.io/flash-connaissances/admin-simone.html#exportDu" target="_blank" rel="noopener noreferrer">export PDF d’origine ↗</a></p>
+<button id="direct" style="margin-top:14px" class="primary">Exporter en PDF toutes les classes</button>
 </div>
 <p id="periodMessage" role="status"></p>
-<div class="row noPrint" id="periodActions" hidden><select id="groupChoice" aria-label="Classe à exporter"></select><button id="printPeriod" class="primary">Imprimer / Enregistrer en PDF</button><button id="savePeriod">CSV du bilan</button></div>
+<div class="row noPrint" id="periodActions" hidden><select id="groupChoice" aria-label="Classe à exporter"></select><button id="printPeriod" class="primary">Exporter la sélection en PDF</button><button id="savePeriod">CSV du bilan</button></div>
 <div id="sheets"></div></section>
-<section id="bank" hidden><div class="panel"><h2>Banque de questions</h2>
-<p>La gestion s’ouvre dans l’administration en service. Elle peut demander une nouvelle connexion. Les changements effectués dans cet onglet sont réels, même si les statistiques affichées ici sont fictives.</p>
-<p><a target="_blank" rel="noopener noreferrer" href="https://clg-simone-sauteur.github.io/flash-connaissances/admin-simone.html#refreshCountsButton">Gérer les questions ↗</a></p>
-<p>Choisis la matière, puis la classe et le chapitre pour rechercher, modifier, activer, désactiver ou supprimer une question.</p>
-<h2>Exporter les questions en CSV</h2>
-<p><a target="_blank" rel="noopener noreferrer" href="https://clg-simone-sauteur.github.io/flash-connaissances/admin-simone.html#refreshCountsButton">Ouvrir les exports par matière ↗</a> puis sélectionne le bouton CSV à côté de la matière souhaitée.</p>
-</div></section>
+<section id="bank" hidden></section>
 <details class="panel"><summary>Comment lire ces chiffres ?</summary>
 <p>Un chargement correspond à une ouverture de chapitre enregistrée sur la page de révision. Une personne peut en produire plusieurs. Les questions sont chargées, sans garantie qu’elles aient été travaillées.</p>
 <p>Les heures indiquent le début de la tranche. La nuit correspond ici à 22 h – 6 h. Un chargement nocturne ne permet pas de savoir qui a utilisé le site ni pourquoi. Les opérations techniques de Firebase ne sont pas comptées ici.</p>
 <p>La vue réelle lit uniquement la collection « activite ». Un tiret indique une valeur inconnue. Une journée sans document ne prouve pas une absence de fréquentation. Les données de démonstration restent locales.</p></details>
-<dialog id="login"><form id="form"><h2>Accès aux statistiques</h2><p>Compte Firebase de l’administration Simone. Lecture seule, session en mémoire.</p>
+<dialog id="login"><form id="form"><h2>Accès administrateur</h2><p>Compte Firebase de l’administration Simone. Statistiques en lecture seule. La gestion des questions permet des modifications après confirmation. Session en mémoire.</p>
 <label>Adresse e-mail<input id="mail" type="email" autocomplete="username" required></label>
 <label>Mot de passe<input id="pass" type="password" autocomplete="current-password" required></label>
 <p id="error" role="alert"></p><div class="row"><button id="enter" class="primary">Se connecter</button><button type="button" id="cancel">Annuler</button></div></form></dialog>
@@ -186,7 +180,7 @@ async function load(){
  $('classe').replaceChildren(new Option('Toutes les classes',''),...classes.map(c=>new Option(c,c)));
  $('classe').value=cls;
  $('status').className=real?'live':'';
- $('status').textContent=real?'Firebase · Lecture seule · Actualisé à '+new Date().toLocaleTimeString('fr-FR'):'Démonstration · Données fictives · Aucune connexion à Firebase';
+ $('status').textContent=real?'Firebase · Statistiques en lecture seule · Actualisé à '+new Date().toLocaleTimeString('fr-FR'):'Démonstration · Données fictives · Aucune connexion à Firebase';
  render();$('report').hidden=false;
  }catch(e){if(id===request)$('status').textContent='Lecture impossible. Vérifie la connexion et les droits Firebase. Aucun chiffre affiché.'}
 }
@@ -235,12 +229,16 @@ function aggregate(list){
  const groups=new Map();
  for(const d of list){
   if(!d.classe)continue;
-  if(!groups.has(d.classe))groups.set(d.classe,{name:d.classe,days:new Set(),v:0,q:0,subjects:new Map()});
+  if(!groups.has(d.classe))groups.set(d.classe,{name:d.classe,days:new Set(),v:0,q:0,chapters:new Map(),subjects:new Map()});
   const g=groups.get(d.classe);
   g.v+=count(d.visites);g.q+=count(d.questions);
   if(count(d.visites))g.days.add(d.jour);
   for(const [k,val] of Object.entries(d.details||{})){
    const subject=k.split('§')[0].replaceAll('_',' ')||'Sans matière';
+   
+   if(!g.chapters.has(subject))g.chapters.set(subject,new Map());
+   const sub=g.chapters.get(subject),ch=k.split('§').slice(1).join(' ').replaceAll('_',' ')||'Sans chapitre';
+   const row=sub.get(ch)||[ch,0,0];row[1]+=count(val.v);row[2]+=count(val.q);sub.set(ch,row);
    const r=g.subjects.get(subject)||[subject,0,0];
    r[1]+=count(val.v);r[2]+=count(val.q);g.subjects.set(subject,r);
   }
@@ -306,6 +304,22 @@ async function firebaseReader(){
  if(user.email?.toLowerCase()!=='clg.simone.sauteur@gmail.com'){await A.signOut(auth);throw Error()}
  },
  exit:()=>A.signOut(auth),
+ 
+ async questions(m){
+ const snap=await F.getDocsFromServer(F.query(F.collection(db,'questions'),F.where('matiere','==',m)));
+ return snap.docs.map(x=>({ref:x.ref,data:x.data()}));
+ },
+ async updateQ(group,patch){
+ if(!real||!auth.currentUser||group.length>450)throw Error();
+ await F.runTransaction(db,async tx=>{
+ const snapshots=await Promise.all(group.map(x=>tx.get(x.ref)));
+ const stamp=F.Timestamp.now();
+ snapshots.forEach((snap,i)=>{
+ if(!snap.exists()||JSON.stringify(snap.data())!==JSON.stringify(group[i].data))throw Error();
+ if(patch)tx.update(snap.ref,{...patch,date:stamp});else tx.delete(snap.ref);
+ });
+ });
+ },
  async read(from,to){
  const snap=await F.getDocsFromServer(F.query(F.collection(db,'activite'),F.where('jour','>=',from),F.where('jour','<=',to)));
  return snap.docs.map(d=>d.data());
@@ -314,7 +328,7 @@ async function firebaseReader(){
 }
 $('connect').onclick=async()=>{
  if(!real){$('error').textContent='';$('login').showModal();return}
- ++request;real=false;$('classe').replaceChildren();$('connect').textContent='Connexion administrateur';
+ ++request;real=false;subj.value='';resetQ();$('classe').replaceChildren();$('connect').textContent='Connexion administrateur';
  $('mail').value='';load();await api.exit();
 };
 $('cancel').onclick=()=>$('login').close();
@@ -327,9 +341,198 @@ $('form').onsubmit=async e=>{
  if(!$('login').open)return;
  await api.enter($('mail').value.trim(),$('pass').value);
  if(!$('login').open){await api.exit();return}
- real=true;$('login').close();$('connect').textContent='Déconnexion';$('classe').replaceChildren();load();
+ real=true;resetQ();$('login').close();$('connect').textContent='Déconnexion';$('classe').replaceChildren();load();
  }catch{$('error').textContent='Connexion impossible. Vérifie le compte administrateur et l’accès à Firebase.'}
  finally{$('pass').value='';$('enter').disabled=false;$('cancel').disabled=false}
 };
+const subjects=['Mathématiques','Français','Histoire, géographie et Emc','Anglais','Espagnol','Allemand','Physique-chimie','SVT','Technologie','EPS','Arts plastiques','Éducation musicale','EMI','Latin','Enseignement professionnel'];
+const bank=$('bank');
+bank.replaceChildren();
+const block=el('div','',bank);block.className='panel';
+el('h2','Banque de questions',block);
+const info=el('p','',block);info.setAttribute('role','status');
+const controls=el('div','',block);controls.className='row';
+function selectBox(parent,name,first,choices){
+ const e=el('select','',parent);e.setAttribute('aria-label',name);
+ e.replaceChildren(new Option(first,''),...choices.map(x=>new Option(x,x)));return e;
+}
+function action(parent,label,fn){
+ const b=el('button',label,parent);b.type='button';b.onclick=fn;return b;
+}
+const subj=selectBox(controls,'Matière','Choisir une matière',subjects);
+const refreshQ=action(controls,'Actualiser',readQuestions);
+const exportQ=action(controls,'CSV de la matière',()=>{
+ const rows=records.map(({data:d})=>[d.matiere,d.classe,d.chapitre,d.question,d.reponse,d.difficulte,d.statut,d.date?.toDate?.().toLocaleString('fr-FR')||'']);
+ downloadCSV([['Matière','Classe','Chapitre','Question','Réponse','Difficulté','Statut','Date'],...rows],'questions-'+subj.value.replace(/[^a-z0-9]+/gi,'-')+'-'+paris());
+});
+exportQ.className='primary';
+const filters=el('div','',block);filters.className='row';filters.style.marginTop='16px';
+const classQ=selectBox(filters,'Classe','Toutes les classes',[]);
+const chapQ=selectBox(filters,'Chapitre','Tous les chapitres',[]);
+const statusQ=selectBox(filters,'Statut','Tous les statuts',['Actives','Inactives']);
+const searchQ=el('input','',filters);searchQ.type='search';searchQ.placeholder='Question ou réponse…';
+action(filters,'Réinitialiser',()=>{classQ.value=statusQ.value=searchQ.value='';filterChapters()});
+const summaryQ=el('p','',block);summaryQ.style.marginTop='12px';
+const cards=el('div','',bank);
+const moreQ=action(bank,'Afficher la suite',()=>{limitQ+=30;drawQ()});
+let records=[],seqQ=0,limitQ=30;
+const qdialog=el('dialog','',bank);qdialog.style.width='620px';qdialog.style.maxWidth='94%';
+function resetQ(){
+ seqQ++;searchQ.value='';opts(classQ,'Toutes les classes',[]);opts(chapQ,'Tous les chapitres',[]);records=[];cards.replaceChildren();moreQ.hidden=true;filters.hidden=true;summaryQ.textContent='';
+ info.textContent=real?'Sélectionne une matière. Les modifications confirmées agissent sur la banque en service.':'Connecte-toi pour gérer la banque et télécharger les CSV.';
+ subj.disabled=refreshQ.disabled=!real;exportQ.disabled=true;
+ if(qdialog.open)qdialog.close();qdialog.replaceChildren();
+}
+function opts(e,first,arr){
+ e.replaceChildren(new Option(first,''),...[...new Set(arr.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true})).map(x=>new Option(x,x)));
+}
+async function readQuestions(){
+ resetQ();const ticket=seqQ,m=subj.value;if(!real||!m)return;
+ info.textContent='Lecture des questions…';
+ try{
+ const list=await api.questions(m);
+ if(seqQ!==ticket)return;
+ records=list.sort((a,b)=>[a.data.classe,a.data.chapitre,a.data.question].join().localeCompare([b.data.classe,b.data.chapitre,b.data.question].join(),'fr'));
+ opts(classQ,'Toutes les classes',records.map(x=>x.data.classe));
+ searchQ.value=statusQ.value='';filters.hidden=false;exportQ.disabled=!records.length;
+ info.textContent=records.length+' fiches dans cette matière. Le CSV inclut toutes les classes et tous les statuts.';
+ filterChapters();
+ }catch{if(ticket===seqQ)info.textContent='Impossible de lire la banque. Vérifie les droits Firebase.'}
+}
+function filterChapters(){
+ opts(chapQ,'Tous les chapitres',records.filter(x=>!classQ.value||classQ.value===x.data.classe).map(x=>x.data.chapitre));
+ limitQ=30;drawQ();
+}
+const normQ=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function groupedQ(list){
+ const map=new Map();
+ for(const x of list){
+ const d=x.data,key=JSON.stringify([d.matiere,d.chapitre,d.question,d.reponse,d.date,d.statut,d.difficulte]);
+ if(!map.has(key))map.set(key,[]);map.get(key).push(x);
+ }
+ return [...map.values()];
+}
+function drawQ(){
+ cards.replaceChildren();
+ const matches=groupedQ(records).filter(group=>{
+ const d=group[0].data;
+ return (!classQ.value||group.some(x=>x.data.classe===classQ.value))&&(!chapQ.value||chapQ.value===d.chapitre)&&(!statusQ.value||d.statut===(statusQ.value==='Actives'?'active':'inactive'))&&normQ([d.question,d.reponse].join(' ')).includes(normQ(searchQ.value));
+ });
+ summaryQ.textContent=matches.length+' question(s) après regroupement · '+Math.min(limitQ,matches.length)+' affichée(s)';
+ moreQ.hidden=matches.length<=limitQ;
+ for(const group of matches.slice(0,limitQ)){
+ const d=group[0].data,c=el('article','',cards);c.className='panel';
+ el('small',[d.chapitre,d.difficulte,d.statut==='active'?'Active':'Inactive'].filter(Boolean).join(' · '),c);
+ el('h3',d.question,c);el('p',d.reponse,c).style.whiteSpace='pre-wrap';
+ el('p','Classes : '+group.map(x=>x.data.classe).join(', '),c).className='muted';
+ const bar=el('div','',c);bar.className='row';
+ for(const label of ['Modifier',d.statut==='active'?'Désactiver':'Activer','Supprimer'])action(bar,label,()=>editQ(group,label));
+ }
+}
+function editQ(group,label){
+ const d=group[0].data;qdialog.replaceChildren();qdialog.showModal();el('h2',label+' la question',qdialog);
+ el('p','Classes associées : '+group.map(x=>x.data.classe).join(', '),qdialog);
+ const scope=selectBox(qdialog,'Portée de la modification','Toutes les classes indiquées',[...new Set(group.map(x=>x.data.classe))]);
+ scope.value=classQ.value;
+ let inputs={};
+ if(label==='Modifier'){
+ for(const [key,name] of Object.entries({matiere:'Matière',chapitre:'Chapitre',question:'Question',reponse:'Réponse'})){
+ const l=el('label',name,qdialog);l.style.display='block';
+ const e=key==='matiere'?selectBox(l,'Matière de la question','Choisir',subjects):el(key==='chapitre'?'input':'textarea','',l);
+ e.style.width='100%';e.style.font='inherit';e.rows=4;e.value=d[key]||'';inputs[key]=e;
+ }
+ }else el('p',d.question,qdialog);
+ const message=el('p','',qdialog);message.setAttribute('role','status');
+ const buttons=el('div','',qdialog);buttons.className='row';
+ const cancel=action(buttons,'Annuler',()=>qdialog.close());
+ const ok=action(buttons,label==='Supprimer'?'Supprimer définitivement':'Enregistrer',async()=>{
+ const subset=group.filter(x=>!scope.value||x.data.classe===scope.value);
+ const patch=label==='Modifier'?Object.fromEntries(Object.entries(inputs).map(([k,e])=>[k,e.value.trim()])):label==='Supprimer'?null:{statut:label==='Activer'?'active':'inactive'};
+ if(patch&&Object.values(patch).some(v=>!v)){message.textContent='Complète tous les champs.';return}
+ if(!real||!subset.length||!confirm(label+' dans la banque en service pour '+subset.map(x=>x.data.classe).join(', ')+' ?'))return;
+ ok.disabled=cancel.disabled=true;qdialog.oncancel=e=>e.preventDefault();
+ try{
+ await api.updateQ(subset,patch);
+ const previous=[classQ.value,chapQ.value,statusQ.value,searchQ.value];qdialog.close();await readQuestions();
+ if(records.length){
+ [classQ,chapQ,statusQ,searchQ].forEach((e,i)=>{e.value=previous[i];if(i===0)filterChapters()});
+ drawQ();
+ }
+ }catch{message.textContent='Échec ou question modifiée entre-temps. Actualise avant de réessayer.'}
+ finally{ok.disabled=cancel.disabled=false;qdialog.oncancel=null}
+ });
+}
+
+subj.onchange=readQuestions;classQ.onchange=filterChapters;
+chapQ.onchange=statusQ.onchange=searchQ.oninput=()=>{limitQ=30;drawQ()};
+resetQ();
+
+function makePDF(groups,a,z,demo){
+ const pages=[];let page,y;
+ const enc=s=>Array.from(String(s).replace(/[\u00a0\u202f]/g,' ').replace(/œ/g,'oe').replace(/[’]/g,"'").replace(/[–—]/g,'-'),c=>(c.charCodeAt(0)>255?63:c.charCodeAt(0)).toString(16).padStart(2,'0')).join('');
+ function txt(x,t,size=10,bold=false,color='0.1 0.18 0.25'){
+ page.push('BT /'+(bold?'B':'R')+' '+size+' Tf '+color+' rg '+x+' '+(842-y)+' Td <'+enc(t)+'> Tj ET');
+ }
+ const date=s=>s.split('-').reverse().join('/');
+ const blue='0.09 0.35 0.62';
+ groups.forEach((g,i)=>{
+ if(i&&pages.length%2)pages.push([]);
+ function head(suite){
+ page=[];pages.push(page);page.push(blue+' rg 0 827 595 15 re f');
+ y=45;txt(44,demo?'DÉMONSTRATION - DONNÉES FICTIVES':'FLASH CONNAISSANCES   /   CONSEIL DE CLASSE',11,true,blue);
+ y=74;txt(44,'Classe '+g.name+(suite?' (suite)':''),22,true,blue);
+ y=94;txt(44,'Du '+date(a)+' au '+date(z)+' inclus     -     Édité le '+date(paris()));
+ if(!suite){
+ page.push('0.89 0.94 0.98 rg 44 670 507 58 re f');
+ y=139;txt(55,num(g.v),18,true,blue);txt(230,num(g.q),18,true,blue);txt(410,g.days.size,18,true,blue);
+ y=158;txt(55,'Chapitres chargés');txt(230,'Questions chargées');txt(410,'Jours actifs');
+ }
+ y=suite?125:198;txt(44,'MATIÈRE / CHAPITRE',9,true);txt(330,'CHARGEMENTS',9,true);txt(426,'PART',9,true);txt(483,'QUESTIONS',9,true);
+ page.push(blue+' RG 44 '+(836-y)+' m 550 '+(836-y)+' l S');y+=24;
+ }
+ head(false);
+ function line(name,v,q,major){
+ const size=major?10:9,x=major?44:54;
+ let text=String(name).replace(/\s+/g,' ').trim();
+ const end=text.length>46?'...':'';
+ txt(x,text.slice(0,46)+end,size,major);txt(330,num(v),size,major);
+ if(major)txt(426,g.v?Math.round(v*100/g.v)+' %':'-',size,true);
+ txt(483,num(q),size,major);y+=major?17:14;
+ }
+ for(const [name,v,q] of [...g.subjects.values()].sort((a,b)=>b[1]-a[1])){
+ if(y>733)head(true);
+ line(name,v,q,true);
+ for(const row of [...(g.chapters.get(name)||new Map()).values()].sort((a,b)=>b[1]-a[1])){
+ if(y>770){head(true);line(name+' (suite)',v,q,true)}
+ line(...row,false);
+ }
+ y+=6;
+ }
+ y=810;txt(44,'Les chargements ne correspondent pas au nombre d’élèves distincts ni aux réponses données.',9);
+ });
+ const obj=['','<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
+ const kids=[];
+ for(const commands of pages){
+ const id=obj.length,body=commands.join('\n')+'\n';kids.push(id+' 0 R');
+ obj.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+body.length+' >>\nstream\n'+body+'endstream');
+ }
+ obj[2]='<< /Type /Pages /Count '+pages.length+' /Kids ['+kids.join(' ')+'] >>';
+ let pdf='%PDF-1.4\n',xref='xref\n0 '+obj.length+'\n0000000000 65535 f \n';
+ for(let i=1;i<obj.length;i++){xref+=String(pdf.length).padStart(10,'0')+' 00000 n \n';pdf+=i+' 0 obj\n'+obj[i]+'\nendobj\n'}
+ return pdf+xref+'trailer\n<< /Size '+obj.length+' /Root 1 0 R >>\nstartxref\n'+pdf.length+'\n%%EOF\n';
+}
+async function pdfExport(all){
+ if(all)await $('build').onclick();
+ const list=reportData.filter(g=>all||!$('groupChoice').value||g.name===$('groupChoice').value);
+ if(!list.length)return;
+ const a=$('start').value,z=$('end').value;
+ const blob=new Blob([makePDF(list,a,z,!real)],{type:'application/pdf'});
+ const link=document.createElement('a');link.href=URL.createObjectURL(blob);
+ link.download=(real?'':'demo-')+'flash-connaissances-classes-'+a+'_'+z+'.pdf';
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+$('direct').onclick=()=>pdfExport(true);
+$('printPeriod').onclick=()=>pdfExport(false);
+
 load();
 </script></html>
