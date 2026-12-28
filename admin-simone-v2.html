@@ -106,6 +106,14 @@ a{color:#095b60;font-weight:bold}
  .tabs button{font-size:13px}
  #chart .bar{font-size:12px}
 }
+
+.subjects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.subject{display:flex;align-items:center;padding:6px;gap:6px;border:1px solid #d5e0e6;border-radius:12px}
+.subject button{min-height:44px}
+.subject .openSubject{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;border:0;background:#f2f7f8;padding:9px}
+.openSubject strong{font-size:19px;color:#10605d;white-space:nowrap}
+.subject button:disabled{opacity:1;color:#566677}
+@media(max-width:740px){.subjects{grid-template-columns:1fr}#bank .subject button:last-child{width:auto}.subject .openSubject{font-size:15px;overflow-wrap:anywhere}}
 </style>
 <header><div class="wrap row between"><div><small>FLASH CONNAISSANCES · ADMINISTRATION</small><h1>Administration</h1></div>
 <button id="connect">Connexion administrateur</button></div></header>
@@ -283,7 +291,7 @@ function changeTab(i){
   $(id).hidden=i!==j;
   $('tab'+j).setAttribute('aria-pressed',String(i===j));
  });
- $('status').hidden=i===2;
+ $('status').hidden=i===2;if(i===2)overviewQ();
  document.querySelector('details.panel').hidden=i!==0;
 }
 [0,1,2].forEach(i=>$('tab'+i).onclick=()=>changeTab(i));
@@ -374,6 +382,10 @@ async function firebaseReader(){
  },
  exit:()=>A.signOut(auth),
  
+ async countQuestions(m){
+ const q=F.query(F.collection(db,'questions'),F.where('matiere','==',m));
+ return (await F.getCountFromServer(q)).data().count;
+ },
  async questions(m){
  const snap=await F.getDocsFromServer(F.query(F.collection(db,'questions'),F.where('matiere','==',m)));
  return snap.docs.map(x=>({ref:x.ref,data:x.data()}));
@@ -397,7 +409,7 @@ async function firebaseReader(){
 }
 $('connect').onclick=async()=>{
  if(!real){$('error').textContent='';$('login').showModal();return}
- ++request;real=false;subj.value='';resetQ();$('classe').replaceChildren();$('connect').textContent='Connexion administrateur';
+ ++request;real=false;subj.value='';resetQ();if(!bank.hidden)overviewQ();$('classe').replaceChildren();$('connect').textContent='Connexion administrateur';
  $('mail').value='';resizeAdmin();load();await api.exit();
 };
 $('cancel').onclick=()=>$('login').close();
@@ -410,7 +422,7 @@ $('form').onsubmit=async e=>{
  if(!$('login').open)return;
  await api.enter($('mail').value.trim(),$('pass').value);
  if(!$('login').open){await api.exit();return}
- real=true;resetQ();$('login').close();$('connect').textContent='Déconnexion';$('classe').replaceChildren();load();
+ real=true;resetQ();if(!bank.hidden)overviewQ(true);$('login').close();$('connect').textContent='Déconnexion';$('classe').replaceChildren();load();
  }catch{$('error').textContent='Connexion impossible. Vérifie le compte administrateur et l’accès à Firebase.'}
  finally{$('pass').value='';$('enter').disabled=false;$('cancel').disabled=false}
 };
@@ -429,11 +441,13 @@ function action(parent,label,fn){
  const b=el('button',label,parent);b.type='button';b.onclick=fn;return b;
 }
 const subj=selectBox(controls,'Matière','Choisir une matière',subjects);
+const backQ=action(controls,'Toutes les matières',()=>overviewQ());
 const refreshQ=action(controls,'Actualiser',readQuestions);
-const exportQ=action(controls,'CSV de la matière',()=>{
- const rows=records.map(({data:d})=>[d.matiere,d.classe,d.chapitre,d.question,d.reponse,d.difficulte,d.statut,d.date?.toDate?.().toLocaleString('fr-FR')||'']);
- downloadCSV([['Matière','Classe','Chapitre','Question','Réponse','Difficulté','Statut','Date'],...rows],'questions-'+subj.value.replace(/[^a-z0-9]+/gi,'-')+'-'+paris());
-});
+function csvQ(data,m){
+ const rows=data.map(({data:d})=>[d.matiere,d.classe,d.chapitre,d.question,d.reponse,d.difficulte,d.statut,d.date?.toDate?.().toLocaleString('fr-FR')||'']);
+ downloadCSV([['Matière','Classe','Chapitre','Question','Réponse','Difficulté','Statut','Date'],...rows],'questions-'+m.replace(/[^a-z0-9]+/gi,'-')+'-'+paris());
+}
+const exportQ=action(controls,'CSV de la matière',()=>csvQ(records,subj.value));
 exportQ.className='primary';
 const fold=el('details','',block);fold.id='qFilters';fold.hidden=true;el('summary','Filtres et recherche',fold);const filters=el('div','',fold);filters.className='row';filters.style.marginTop='16px';
 const classQ=selectBox(filters,'Classe','Toutes les classes',[]);
@@ -446,7 +460,56 @@ const cards=el('div','',bank);
 const moreQ=action(bank,'Afficher la suite',()=>{limitQ+=30;drawQ()});
 let records=[],seqQ=0,limitQ=30;
 const qdialog=el('dialog','',bank);qdialog.style.width='620px';qdialog.style.maxWidth='94%';
+
+const panelQ=el('div','',block);
+let countsQ=null,epochQ=0;
+function overviewQ(force=false){
+ resetQ();subj.value='';controls.hidden=true;panelQ.hidden=false;panelQ.replaceChildren();
+ const token=++epochQ;
+ const head=el('div','',panelQ);head.className='row between';
+ const total=el('strong',subjects.length+' matières',head);
+ const refresh=action(head,'Actualiser les nombres',()=>overviewQ(true));
+ refresh.disabled=!real;
+ const grid=el('div','',panelQ);grid.className='subjects';
+ info.textContent=real?'Une fiche par classe, questions actives et inactives comprises. Choisis une matière pour la gérer.':'Connecte-toi pour afficher les nombres de questions et les exports CSV.';
+ if(force)countsQ=null;
+ const values=new Map();
+ function update(){
+  if(token!==epochQ)return;
+  const n=values.size;
+  total.textContent=n===subjects.length?num([...values.values()].reduce((a,b)=>a+b,0))+' fiches · '+n+' matières':n+' sur '+subjects.length+' matières renseignées';
+  if(n===subjects.length)countsQ={time:Date.now(),values};
+ }
+ const cache=countsQ&&Date.now()-countsQ.time<300000?countsQ.values:null;
+ subjects.forEach(async m=>{
+  const line=el('div','',grid);line.className='subject';
+  const open=action(line,'',()=>{subj.value=m;readQuestions()});open.className='openSubject';
+  el('span',m,open);const badge=el('strong',real?'…':'—',open);
+  const csv=action(line,'CSV',async()=>{
+   csv.disabled=true;csv.textContent='…';
+   try{
+    const data=await api.questions(m);
+    if(token===epochQ&&real){
+     data.sort((a,b)=>[a.data.classe,a.data.chapitre,a.data.question].join().localeCompare([b.data.classe,b.data.chapitre,b.data.question].join(),'fr'));
+     csvQ(data,m);
+    }
+   }catch{if(token===epochQ)info.textContent='Export impossible pour '+m+'. Réessaie après actualisation.'}
+   finally{csv.textContent='CSV';csv.disabled=false}
+  });
+  csv.setAttribute('aria-label','Exporter en CSV · '+m);
+  open.disabled=!real;csv.disabled=true;
+  if(!real)return;
+  try{
+   const n=cache?.get(m)??await api.countQuestions(m);
+   if(token!==epochQ)return;
+   values.set(m,n);badge.textContent=num(n);csv.disabled=!n;update();
+  }catch{if(token===epochQ){badge.textContent='N/D';update();info.textContent='N/D indique un relevé indisponible. Actualise les nombres pour réessayer.'}}
+ });
+}
 function resetQ(){
+ epochQ++;panelQ.hidden=true;controls.hidden=false;
+ if(!real){countsQ=null;panelQ.replaceChildren()}
+
  seqQ++;searchQ.value='';opts(classQ,'Toutes les classes',[]);opts(chapQ,'Tous les chapitres',[]);records=[];cards.replaceChildren();moreQ.hidden=true;filters.hidden=fold.hidden=true;summaryQ.textContent='';
  info.textContent=real?'Sélectionne une matière. Les modifications confirmées agissent sur la banque en service.':'Connecte-toi pour gérer la banque et télécharger les CSV.';
  subj.disabled=refreshQ.disabled=!real;exportQ.disabled=true;
@@ -456,7 +519,7 @@ function opts(e,first,arr){
  e.replaceChildren(new Option(first,''),...[...new Set(arr.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true})).map(x=>new Option(x,x)));
 }
 async function readQuestions(){
- resetQ();const ticket=seqQ,m=subj.value;if(!real||!m)return;
+ if(!subj.value)return overviewQ();resetQ();const ticket=seqQ,m=subj.value;if(!real)return;
  info.textContent='Lecture des questions…';
  try{
  const list=await api.questions(m);
@@ -521,7 +584,7 @@ function editQ(group,label){
  if(!real||!subset.length||!confirm(label+' dans la banque en service pour '+subset.map(x=>x.data.classe).join(', ')+' ?'))return;
  ok.disabled=cancel.disabled=true;qdialog.oncancel=e=>e.preventDefault();
  try{
- await api.updateQ(subset,patch);
+ await api.updateQ(subset,patch);countsQ=null;
  const previous=[classQ.value,chapQ.value,statusQ.value,searchQ.value];qdialog.close();await readQuestions();
  if(records.length){
  [classQ,chapQ,statusQ,searchQ].forEach((e,i)=>{e.value=previous[i];if(i===0)filterChapters()});
